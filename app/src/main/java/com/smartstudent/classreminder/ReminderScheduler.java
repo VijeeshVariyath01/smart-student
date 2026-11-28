@@ -6,13 +6,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
- * Schedules the next 5-minute-before-class alarm using AlarmManager.
+ * Schedules the next 5-minute-before-class alarm using AlarmManager,
+ * respecting the logged-in user's batch, cancelled classes, and holidays.
  */
 public final class ReminderScheduler {
 
@@ -36,9 +40,7 @@ public final class ReminderScheduler {
     }
 
     /**
-     * Schedules an alarm 5 minutes before the next upcoming class.
-     *
-     * @return human-readable status message describing the scheduled reminder, or null if none.
+     * Schedules an alarm 5 minutes before the next upcoming active class.
      */
     public static String scheduleNextReminder(Context context) {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -46,8 +48,13 @@ public final class ReminderScheduler {
             return "Alarm service unavailable.";
         }
 
+        SessionManager session = new SessionManager(context);
+        AppDatabaseHelper db = new AppDatabaseHelper(context);
+        List<ClassPeriod> periods = db.getPeriodsForBatch(session.getBatch(), session.isAdmin());
+        Set<LocalDate> holidays = db.getHolidayDates();
+
         LocalDateTime now = LocalDateTime.now();
-        Timetable.NextClassResult target = Timetable.getNextClass(now);
+        Timetable.NextClassResult target = Timetable.getNextClass(periods, now, holidays);
         if (target == null) {
             return "No upcoming classes in timetable.";
         }
@@ -57,7 +64,7 @@ public final class ReminderScheduler {
 
         // If we are already within the 5-minute window of this class, schedule the one after it.
         if (!triggerTime.isAfter(now)) {
-            target = Timetable.getNextClass(target.getStartDateTime());
+            target = Timetable.getNextClass(periods, target.getStartDateTime(), holidays);
             if (target == null) {
                 return "No upcoming classes in timetable.";
             }

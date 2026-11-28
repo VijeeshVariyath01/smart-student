@@ -8,16 +8,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Sample weekly timetable and next-class lookup logic.
- * Edit the entries in {@link #ALL_PERIODS} to match your own schedule.
+ * Weekly timetable helper and next-class lookup logic (with holiday & cancellation support).
  */
 public final class Timetable {
 
     public static final int REMINDER_LEAD_MINUTES = 5;
 
-    private static final List<ClassPeriod> ALL_PERIODS = buildSampleTimetable();
+    private static final List<ClassPeriod> SAMPLE_PERIODS = buildSampleTimetable();
 
     private Timetable() {
     }
@@ -44,6 +44,10 @@ public final class Timetable {
         public long getMinutesUntilStart() {
             return minutesUntilStart;
         }
+    }
+
+    public static List<ClassPeriod> getSamplePeriods() {
+        return SAMPLE_PERIODS;
     }
 
     private static List<ClassPeriod> buildSampleTimetable() {
@@ -77,12 +81,13 @@ public final class Timetable {
         return Collections.unmodifiableList(list);
     }
 
-    /**
-     * Returns all classes scheduled for the given day of week, sorted by start time.
-     */
     public static List<ClassPeriod> getClassesForDay(DayOfWeek dayOfWeek) {
+        return getClassesForDay(SAMPLE_PERIODS, dayOfWeek);
+    }
+
+    public static List<ClassPeriod> getClassesForDay(List<ClassPeriod> allPeriods, DayOfWeek dayOfWeek) {
         List<ClassPeriod> result = new ArrayList<>();
-        for (ClassPeriod period : ALL_PERIODS) {
+        for (ClassPeriod period : allPeriods) {
             if (period.getDayOfWeek() == dayOfWeek) {
                 result.add(period);
             }
@@ -91,15 +96,27 @@ public final class Timetable {
         return result;
     }
 
-    /**
-     * Finds the next upcoming class strictly after {@code now}, wrapping across days if needed.
-     */
     public static NextClassResult getNextClass(LocalDateTime now) {
+        return getNextClass(SAMPLE_PERIODS, now, Collections.emptySet());
+    }
+
+    /**
+     * Finds the next upcoming non-cancelled class strictly after {@code now},
+     * skipping any dates present in {@code holidayDates}.
+     */
+    public static NextClassResult getNextClass(
+            List<ClassPeriod> allPeriods, LocalDateTime now, Set<LocalDate> holidayDates) {
         LocalDate baseDate = now.toLocalDate();
-        for (int dayOffset = 0; dayOffset <= 7; dayOffset++) {
+        for (int dayOffset = 0; dayOffset <= 14; dayOffset++) {
             LocalDate candidateDate = baseDate.plusDays(dayOffset);
-            List<ClassPeriod> dayClasses = getClassesForDay(candidateDate.getDayOfWeek());
+            if (holidayDates != null && holidayDates.contains(candidateDate)) {
+                continue;
+            }
+            List<ClassPeriod> dayClasses = getClassesForDay(allPeriods, candidateDate.getDayOfWeek());
             for (ClassPeriod period : dayClasses) {
+                if (period.isCancelled()) {
+                    continue;
+                }
                 LocalDateTime startDateTime = LocalDateTime.of(candidateDate, period.getStartTime());
                 if (startDateTime.isAfter(now)) {
                     long minutesUntil = Duration.between(now, startDateTime).toMinutes();
