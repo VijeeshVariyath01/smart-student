@@ -141,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="@string/next_class_label"
-                    android:textColor="#BFDBFE"
+                    android:textColor="#D4D4D4"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -159,7 +159,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:textColor="#E0F2FE"
+                    android:textColor="#E5E5E5"
                     android:textSize="15sp" />
 
                 <TextView

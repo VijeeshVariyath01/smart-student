@@ -175,10 +175,10 @@
                     android:layout_marginTop="8dp"
                     android:text="Delete Class"
                     android:textAllCaps="false"
-                    android:textColor="#B91C1C"
+                    android:textColor="@color/text_primary"
                     android:visibility="gone"
                     app:cornerRadius="10dp"
-                    app:strokeColor="#FCA5A5" />
+                    app:strokeColor="@color/primary" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
